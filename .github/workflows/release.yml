@@ -1,0 +1,44 @@
+name: Release
+
+# Pushing a tag such as v0.1.0 publishes that release: a GitHub release with the changelog's notes for it. Plugins
+# install the kit from the tag's tarball, https://github.com/Dextrd/romdex-retriever-qbit-kit/archive/refs/tags/v0.1.0.tar.gz.
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: The tag, the kit's version and the changelog agree
+        id: version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          kit=$(grep -oP '(?<=^__version__ = ")[^"]+' src/romdex_retriever_qbit/__init__.py)
+          if [ "$kit" != "$version" ]; then echo "src/romdex_retriever_qbit/__init__.py says $kit, the tag says $version"; exit 1; fi
+          if ! grep -q "^## \[$version\]" CHANGELOG.md; then echo "CHANGELOG.md has no section for [$version]"; exit 1; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: The tests pass
+        run: |
+          pip install -r requirements-dev.txt -e .
+          python -m pytest
+      - name: Publish the release with the changelog's notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          awk -v v="$VERSION" '
+            $0 ~ "^## \\[" v "\\]" { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          flags=""
+          case "$VERSION" in *-*) flags="--prerelease";; esac
+          gh release create "$GITHUB_REF_NAME" --title "romdex-retriever-qbit-kit $VERSION" --notes-file notes.md --verify-tag $flags

@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ['3.12', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install -r requirements-dev.txt -e .
+      - run: python -m pytest
+
+  package:
+    # Plugins install this kit from the tarball GitHub makes of a tag, so make one the same way and install that.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: It installs from a source tarball, without git
+        run: |
+          git archive --format=tar.gz --prefix=romdex-retriever-qbit-kit/ -o /tmp/qbit.tar.gz HEAD
+          python -m venv /tmp/clean
+          /tmp/clean/bin/pip install -r requirements-dev.txt "romdex-retriever-qbit-kit @ file:///tmp/qbit.tar.gz"
+          cd /tmp && /tmp/clean/bin/python -c "import romdex_retriever_qbit; print(romdex_retriever_qbit.__version__)"

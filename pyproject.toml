@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "romdex-retriever-qbit-kit"
+dynamic = ["version"]
+description = "What Romdex retriever plugins that download with qBittorrent share: reading torrents, the qBittorrent client and fetching a dump's files into staging."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = [
+    # By name, not by address: the plugin names the release of the kit it installs, and this takes any of 0.1.
+    "romdex-retriever-kit>=0.1,<0.2",
+    "httpx>=0.27,<1",
+]
+
+[project.urls]
+Homepage = "https://github.com/Dextrd/romdex-retriever-qbit-kit"
+
+[tool.setuptools.dynamic]
+version = {attr = "romdex_retriever_qbit.__version__"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+romdex_retriever_qbit = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]

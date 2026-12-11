@@ -1,0 +1,3 @@
+romdex-retriever-kit @ https://github.com/Dextrd/romdex-retriever-kit/archive/refs/tags/v0.1.0.tar.gz
+pytest==9.1.1
+httpx==0.28.1
